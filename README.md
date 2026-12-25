@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="custom_components/weather_overlay/brand/icon@2x.png" width="128" alt="Weather Overlay" />
+</p>
+
 # Weather Overlay for Home Assistant (`v2.0.0-beta.1`)
 
 Full-screen, lightweight HTML5 Canvas weather & seasonal effects for Home Assistant — **Zero-Config setup**, built-in weather/wind/holiday/calendar automation, a native dashboard control card (`custom:weather-overlay-card`), and live sliders for density, speed, and opacity.

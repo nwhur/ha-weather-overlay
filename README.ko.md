@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="custom_components/weather_overlay/brand/icon@2x.png" width="128" alt="Weather Overlay" />
+</p>
+
 # Weather Overlay (`v2.0.0-beta.1`) — Home Assistant 날씨·계절 오버레이
 
 외부 의존성 없는 초경량 HTML5 Canvas 기반 **Home Assistant 전체 화면 날씨·계절 오버레이**입니다.  
