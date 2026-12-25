@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "날씨 오버레이 설정",
+        "description": "효과를 표시할 사용자와 대시보드를 설정하세요. 허용 사용자나 허용 대시보드를 비워두면 모든 대상에 적용됩니다.",
+        "data": {
+          "allowed_users": "허용 사용자 (비워두면 전체 사용자)",
+          "allowed_dashboards": "허용 대시보드 경로 (쉼표 구분, 예: lovelace, dashboard-v2)",
+          "excluded_dashboards": "제외 대시보드 경로 (쉼표 구분, 예: config, developer-tools)",
+          "intensity": "효과 강도",
+          "disable_on_mobile": "모바일 / 터치 화면에서 비활성화",
+          "respect_reduced_motion": "시스템 모션 줄이기 설정 존중"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "날씨 오버레이가 이미 설정되어 있습니다."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "날씨 오버레이 옵션",
+        "description": "저장하면 통합구성요소가 자동으로 다시 로드되어 즉시 반영됩니다.",
+        "data": {
+          "allowed_users": "허용 사용자 (비워두면 전체 사용자)",
+          "allowed_dashboards": "허용 대시보드 경로 (쉼표 구분, 예: lovelace, dashboard-v2)",
+          "excluded_dashboards": "제외 대시보드 경로 (쉼표 구분, 예: config, developer-tools)",
+          "intensity": "효과 강도",
+          "disable_on_mobile": "모바일 / 터치 화면에서 비활성화",
+          "respect_reduced_motion": "시스템 모션 줄이기 설정 존중"
+        }
+      }
+    }
+  },
+  "selector": {
+    "intensity": {
+      "options": {
+        "low": "약하게",
+        "normal": "보통",
+        "high": "강하게"
+      }
+    }
+  }
+}

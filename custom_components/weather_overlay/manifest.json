@@ -1,0 +1,12 @@
+{
+  "domain": "weather_overlay",
+  "name": "Weather Overlay",
+  "codeowners": ["@nwhur"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http"],
+  "documentation": "https://nwhur.github.io/ha-weather-overlay/",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/nwhur/ha-weather-overlay/issues",
+  "version": "1.0.0"
+}

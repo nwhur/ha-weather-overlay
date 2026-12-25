@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Weather Overlay",
+        "description": "Configure who sees the overlay and on which dashboards. Leave Allowed Users or Allowed Dashboards empty to apply everywhere.",
+        "data": {
+          "allowed_users": "Allowed users (empty = all users)",
+          "allowed_dashboards": "Allowed dashboard paths (comma-separated, e.g. lovelace, dashboard-home)",
+          "excluded_dashboards": "Excluded dashboard paths (comma-separated, e.g. config, developer-tools)",
+          "intensity": "Effect intensity",
+          "disable_on_mobile": "Disable on mobile / touch screens",
+          "respect_reduced_motion": "Respect system Reduced Motion setting"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Weather Overlay is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Weather Overlay Options",
+        "description": "Changes take effect automatically after reloading the entry.",
+        "data": {
+          "allowed_users": "Allowed users (empty = all users)",
+          "allowed_dashboards": "Allowed dashboard paths (comma-separated, e.g. lovelace, dashboard-home)",
+          "excluded_dashboards": "Excluded dashboard paths (comma-separated, e.g. config, developer-tools)",
+          "intensity": "Effect intensity",
+          "disable_on_mobile": "Disable on mobile / touch screens",
+          "respect_reduced_motion": "Respect system Reduced Motion setting"
+        }
+      }
+    }
+  },
+  "selector": {
+    "intensity": {
+      "options": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High"
+      }
+    }
+  }
+}

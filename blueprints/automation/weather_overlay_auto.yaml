@@ -1,0 +1,200 @@
+blueprint:
+  name: Weather Overlay Auto Sync
+  description: >
+    Automatically updates your Weather Overlay effect entity based on live
+    weather conditions, optional wind gust threshold (with diagonal wind-blown
+    precipitation), holiday snow dates, and spring cherry blossom dates.
+  domain: automation
+  author: nwhur
+  source_url: https://github.com/nwhur/ha-weather-overlay/blob/main/blueprints/automation/weather_overlay_auto.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    targets:
+      name: Entities
+      icon: mdi:weather-partly-snowy-rainy
+      input:
+        effect_entity:
+          name: Weather Overlay Effect entity
+          description: The select entity created by the Weather Overlay integration (or a compatible input_select).
+          selector:
+            entity:
+              domain:
+                - select
+                - input_select
+        weather_entity:
+          name: Primary weather entity
+          selector:
+            entity:
+              domain: weather
+        fallback_weather_entity:
+          name: Fallback weather entity (optional)
+          description: Used when the primary weather entity is unavailable or unknown.
+          default: ""
+          selector:
+            entity:
+              domain: weather
+    wind:
+      name: Wind / Gust Integration
+      icon: mdi:weather-windy
+      input:
+        wind_sensor:
+          name: Wind or gust speed sensor (optional)
+          description: Triggers windy and wind-blown composite effects when above the threshold.
+          default: ""
+          selector:
+            entity:
+              domain: sensor
+        wind_threshold:
+          name: Wind threshold
+          description: Speed above which strong wind effects activate (match your sensor unit, typically km/h).
+          default: 40
+          selector:
+            number:
+              min: 1
+              max: 200
+              step: 1
+              mode: box
+              unit_of_measurement: km/h
+    seasons:
+      name: Seasonal & Holiday Dates
+      icon: mdi:calendar-star
+      input:
+        snow_dates:
+          name: Snow dates (MM-DD or MM-DD~MM-DD)
+          description: Comma-separated dates or ranges to always show snow regardless of weather (e.g. "12-25, 01-01"). Leave empty to disable.
+          default: "12-25, 01-01"
+          selector:
+            text:
+        cherry_blossom_dates:
+          name: Cherry blossom dates (MM-DD or MM-DD~MM-DD)
+          description: Comma-separated dates or ranges for drifting cherry blossom petals (e.g. "04-01~04-15"). Leave empty to disable.
+          default: ""
+          selector:
+            text:
+    options:
+      name: Options
+      icon: mdi:cog
+      collapsed: true
+      input:
+        enable_sunny:
+          name: Enable subtle sunny glow
+          default: true
+          selector:
+            boolean:
+        enable_clear_night:
+          name: Enable clear night stars & shooting stars
+          default: true
+          selector:
+            boolean:
+        pause_entity:
+          name: Pause / manual override helper (optional)
+          description: While this input_boolean is ON, the automation will not overwrite your manual selection.
+          default: ""
+          selector:
+            entity:
+              domain: input_boolean
+
+mode: restart
+
+variables:
+  effect_entity: !input effect_entity
+  weather_entity: !input weather_entity
+  fallback_weather_entity: !input fallback_weather_entity
+  wind_sensor: !input wind_sensor
+  wind_threshold: !input wind_threshold
+  snow_dates: !input snow_dates
+  cherry_blossom_dates: !input cherry_blossom_dates
+  enable_sunny: !input enable_sunny
+  enable_clear_night: !input enable_clear_night
+  pause_entity: !input pause_entity
+  target_effect: >-
+    {% macro match_dates(md, spec) -%}
+      {%- set ns = namespace(hit=false) -%}
+      {%- for raw in (spec | default('', true) | string).split(',') -%}
+        {%- set tok = raw.strip() -%}
+        {%- if tok -%}
+          {%- if '~' in tok -%}
+            {%- set parts = tok.split('~') -%}
+            {%- if parts | length == 2 -%}
+              {%- set s = parts[0].strip() -%}
+              {%- set e = parts[1].strip() -%}
+              {%- if s <= e -%}
+                {%- if s <= md <= e -%}{%- set ns.hit = true -%}{%- endif -%}
+              {%- else -%}
+                {%- if md >= s or md <= e -%}{%- set ns.hit = true -%}{%- endif -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- elif tok == md -%}
+            {%- set ns.hit = true -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{- '1' if ns.hit else '' -}}
+    {%- endmacro -%}
+    {% set md = now().strftime('%m-%d') %}
+    {% set w = states(weather_entity) %}
+    {% if w in ['unknown', 'unavailable', ''] and fallback_weather_entity %}
+      {% set w = states(fallback_weather_entity) %}
+    {% endif %}
+    {% set gust = (states(wind_sensor) | float(0)) if wind_sensor else 0 %}
+    {% set is_windy = (wind_sensor and gust > (wind_threshold | float(40))) or (w in ['windy', 'windy-variant']) %}
+    {% if match_dates(md, snow_dates) == '1' %}
+      {% set base = 'snow' %}
+    {% elif match_dates(md, cherry_blossom_dates) == '1' %}
+      {% set base = 'cherry_blossom' %}
+    {% elif w == 'snowy' %}
+      {% set base = 'snow' %}
+    {% elif w == 'snowy-rainy' %}
+      {% set base = 'sleet' %}
+    {% elif w == 'lightning-rainy' %}
+      {% set base = 'thunderstorm' %}
+    {% elif w == 'lightning' %}
+      {% set base = 'lightning' %}
+    {% elif w == 'pouring' %}
+      {% set base = 'pouring' %}
+    {% elif w == 'rainy' %}
+      {% set base = 'rain' %}
+    {% elif w == 'hail' %}
+      {% set base = 'hail' %}
+    {% elif w == 'fog' %}
+      {% set base = 'fog' %}
+    {% elif w == 'clear-night' and enable_clear_night %}
+      {% set base = 'clear_night' %}
+    {% elif w == 'sunny' and enable_sunny and is_state('sun.sun', 'above_horizon') %}
+      {% set base = 'sunny' %}
+    {% else %}
+      {% set base = 'off' %}
+    {% endif %}
+    {% if is_windy %}
+      {% if base in ['off', 'sunny', 'clear_night'] %}
+        windy
+      {% else %}
+        {{ base }}_windy
+      {% endif %}
+    {% else %}
+      {{ base }}
+    {% endif %}
+
+triggers:
+  - trigger: state
+    entity_id: !input weather_entity
+  - trigger: time
+    at: "00:00:05"
+  - trigger: time_pattern
+    minutes: "/2"
+  - trigger: homeassistant
+    event: start
+
+conditions:
+  - condition: template
+    value_template: "{{ not pause_entity or not is_state(pause_entity, 'on') }}"
+  - condition: template
+    value_template: "{{ states(effect_entity) != target_effect }}"
+
+actions:
+  - action: "{{ 'select.select_option' if effect_entity.startswith('select.') else 'input_select.select_option' }}"
+    target:
+      entity_id: !input effect_entity
+    data:
+      option: "{{ target_effect }}"
