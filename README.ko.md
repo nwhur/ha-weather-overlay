@@ -1,63 +1,55 @@
-# Weather Overlay (Home Assistant 날씨·계절 화면 효과)
+# Weather Overlay (`v2.0.0-beta.1`) — Home Assistant 날씨·계절 오버레이
 
 외부 의존성 없는 초경량 HTML5 Canvas 기반 **Home Assistant 전체 화면 날씨·계절 오버레이**입니다.  
-다크/라이트 모드 자동 대응, 사용자·대시보드별 표시 필터링, 강풍 중복 휘날림 효과, 봄철 벚꽃잎 효과를 지원합니다.
+**Zero-Config 자동 감지 설치**, **4단계 메뉴형 설정 UI**, **전용 대시보드 카드(`custom:weather-overlay-card`)**, **실시간 밀도·속도·투명도 슬라이더**, **캘린더·기념일·강풍 중복 연동**을 모두 내장했습니다.
 
 [English README](README.md) · [자동화 가이드 (GitHub Pages)](https://nwhur.github.io/ha-weather-overlay/)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nwhur&repository=ha-weather-overlay&category=integration)
-[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnwhur%2Fha-weather-overlay%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fweather_overlay_auto.yaml)
 
-## 주요 기능
+> **참고:** HA **설정 → 시스템 → 실험실(Labs)**의 **Winter mode**가 켜져 있으면 눈 효과가 중복됩니다. 전용 카드 상단에서 자동으로 감지해 경고 배너를 띄워줍니다.
 
-- **선택 엔티티 1개(`select.weather_overlay_effect`)** — 자동화, 스크립트, 대시보드 카드에서 **22종 효과**를 즉시 선택·전환
-- **JS 리소스 자동 등록** — 별도로 `configuration.yaml`이나 Lovelace 리소스를 수정할 필요 없음
-- **강풍 중복 휘날림** — 눈·비·진눈깨비·폭우·뇌우·번개·안개·우박·벚꽃이 강풍 기준과 겹치면 바람결 리본과 함께 대각선으로 휘날림 (`<효과>_windy`)
-- **봄철 벚꽃잎 효과** — `cherry_blossom` / `cherry_blossom_windy` (노치가 들어간 3D 회전 벚꽃잎)
-- **세밀한 표시 옵션 (UI)** — 특정 사용자만 표시, 허용/제외 대시보드 경로 지정, 효과 강도(`low`/`normal`/`high`), 모바일 비활성화, 시스템 모션 줄이기 존중
-- **배터리·CPU 절약** — `off` 상태이거나 백그라운드 탭일 때 애니메이션 루프(`requestAnimationFrame`) 완전 정지
+## 자동 생성되는 엔티티 (5종)
 
-## 설치 방법
+| 엔티티 | 설명 |
+|---|---|
+| `select.weather_overlay_mode` | `auto`(자동), `off`(끄기), 또는 21종 수동 효과 선택 |
+| `sensor.weather_overlay_active_effect` | 실제 화면에 표시되는 최종 효과 및 필터 속성 |
+| `number.weather_overlay_density` | 입자 밀도 (`0.3` ~ `2.0`, 기본 `1.0`) |
+| `number.weather_overlay_speed` | 애니메이션 속도 (`0.4` ~ `2.0`, 기본 `1.0`) |
+| `number.weather_overlay_opacity` | 전체 투명도 (`0.2` ~ `1.0`, 기본 `1.0`) |
 
-### 1. HACS로 통합구성요소 설치
-1. **HACS → 통합구성요소 → ⋮ → 맞춤 저장소** 클릭
-2. 저장소 URL `https://github.com/nwhur/ha-weather-overlay`, 유형 **통합구성요소(Integration)** 추가
-3. **Weather Overlay** 다운로드 후 Home Assistant 재시작
-4. **설정 → 기기 및 서비스 → 통합구성요소 추가 → Weather Overlay** 등록
-5. 원하는 표시 옵션(사용자·대시보드·강도 등)을 선택하고 저장
+## 서비스
 
-### 2. 자동화 블루프린트 가져오기 (선택)
-위 **Blueprint Import** 배지를 누르거나 아래 URL을 가져오세요:
-```text
-https://github.com/nwhur/ha-weather-overlay/blob/main/blueprints/automation/weather_overlay_auto.yaml
+- `weather_overlay.preview` (`effect`, `duration_minutes: 5`) — 지정한 효과를 N분간 미리보기 후 자동 복귀
+- `weather_overlay.cancel_preview` — 미리보기 즉시 종료
+
+## 전용 대시보드 카드 (`custom:weather-overlay-card`)
+
+시각적 카드 편집기에서 **`compact`**(1줄 상태 + 자동/끄기 + 펼치기) / **`full`**(22종 아이콘 그리드 + 5분 미리보기 + 실시간 슬라이더) 레이아웃을 선택할 수 있습니다.
+
+```yaml
+type: custom:weather-overlay-card
+layout: compact
+title: Weather Overlay
+preview_minutes: 5
+show_sliders: true
 ```
-- `effect_entity`: `select.weather_overlay_effect`
-- `weather_entity`: 기본 날씨 엔티티 (`weather.*`)
-- `wind_sensor` / `wind_threshold`: 강풍 센서 및 임계 풍속 (기본 `40` km/h)
-- `snow_dates`: 날씨 무관 눈 내릴 날짜 (기본 `12-25, 01-01`, 범위 `MM-DD~MM-DD` 지원)
-- `cherry_blossom_dates`: 벚꽃잎 날짜 (예: `04-01~04-15`)
 
-## 지원 효과 (22종)
+## 메뉴형 설정 UI (4개 카테고리)
 
-| 효과 | 설명 | 강풍 중복 |
-|---|---|---|
-| `off` | 꺼짐 (루프 완전 정지) | — |
-| `snow` | 깊이감 있는 눈송이 | `snow_windy` |
-| `sleet` | 눈 + 비 혼합 진눈깨비 | `sleet_windy` |
-| `rain` | 사선 빗줄기 + 바닥 물보라 | `rain_windy` |
-| `pouring` | 굵고 빠른 폭우 + 빗안개 | `pouring_windy` |
-| `thunderstorm` | 폭우 + 갈라지는 번개 + 은은한 섬광 | `thunderstorm_windy` |
-| `lightning` | 마른 번개 + 하늘 발광 | `lightning_windy` |
-| `fog` | 4겹 반투명 이동 안개 | `fog_windy` |
-| `hail` | 고속 얼음 알갱이 + 바닥 바운스 | `hail_windy` |
-| `windy` | 반투명 바람결 리본 + 비산 입자 | — |
-| `cherry_blossom` | 흩날리는 벚꽃잎 | `cherry_blossom_windy` |
-| `clear_night` | 반짝이는 별 + 별똥별 | — |
-| `sunny` | 우측 상단 은은한 금빛 햇살 | — |
+**설정 → 기기 및 서비스 → Weather Overlay → 구성**:
+1. **날씨 & 강풍 연동**: 기본/폴백 날씨 엔티티, 강풍 센서 및 임계 풍속(기본 `40 km/h`), 맑음/맑은 밤 개별 ON/OFF
+2. **기념일 & 캘린더**: 눈 날짜(기본 `12-25, 01-01`), 벚꽃 날짜(예: `04-01~04-15`), 선택적 `calendar.*` 연동(일정 제목 키워드 `눈/snow/크리스마스`, `벚꽃/cherry`, `비/rain` 및 `[overlay:효과명]` 태그 지원)
+3. **표시 범위 & 야간 자동 OFF**: 허용 사용자, 허용/제외 대시보드 경로, 모바일 비활성화, 시스템 모션 줄이기, 야간 자동 OFF(`auto` 모드 전용)
+4. **비주얼 기본값**: 밀도·속도·투명도 기본값 설정
 
-## 자동화 활용 가이드
+## 설치 방법 (HACS 베타)
 
-벚꽃 시즌 자동화, 특정 기념일 눈 효과, 야간 자동 소등, 대시보드 미리보기 카드 예시는 [GitHub Pages 자동화 가이드](https://nwhur.github.io/ha-weather-overlay/)를 참고하세요.
+1. **HACS → 통합구성요소 → ⋮ → 맞춤 저장소**
+2. `https://github.com/nwhur/ha-weather-overlay` (유형: **통합구성요소**) 추가
+3. *Show beta versions* 활성화 후 **`v2.0.0-beta.1`** 다운로드 → HA 재시작
+4. **설정 → 기기 및 서비스 → 통합구성요소 추가 → Weather Overlay** 클릭 (날씨 엔티티 자동 감지 후 즉시 시작)
 
 ## 라이선스
 

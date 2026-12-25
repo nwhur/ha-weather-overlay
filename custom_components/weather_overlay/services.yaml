@@ -1,0 +1,47 @@
+preview:
+  name: Preview effect
+  description: Temporarily preview a Weather Overlay effect, then automatically return to the previous mode.
+  fields:
+    effect:
+      name: Effect
+      description: The effect to preview.
+      required: true
+      selector:
+        select:
+          options:
+            - "off"
+            - snow
+            - snow_windy
+            - sleet
+            - sleet_windy
+            - rain
+            - rain_windy
+            - pouring
+            - pouring_windy
+            - thunderstorm
+            - thunderstorm_windy
+            - lightning
+            - lightning_windy
+            - fog
+            - fog_windy
+            - hail
+            - hail_windy
+            - windy
+            - cherry_blossom
+            - cherry_blossom_windy
+            - clear_night
+            - sunny
+    duration_minutes:
+      name: Duration (minutes)
+      description: How long to display the preview before reverting automatically.
+      default: 5
+      selector:
+        number:
+          min: 0.5
+          max: 60
+          step: 0.5
+          unit_of_measurement: min
+
+cancel_preview:
+  name: Cancel preview
+  description: Immediately end any active Weather Overlay preview and return to normal mode.

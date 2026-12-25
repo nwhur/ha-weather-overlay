@@ -1,8 +1,11 @@
 /**
- * Home Assistant Full-Screen Dynamic Weather & Seasonal Overlay (v3)
+ * Home Assistant Full-Screen Dynamic Weather & Seasonal Overlay (v2.0.0-beta.1)
  *
- * Reads `select.weather_overlay_effect` (from the Weather Overlay integration)
- * and falls back to `sensor.weather_overlay_effect` for standalone setups.
+ * Primary entity: `sensor.weather_overlay_active_effect`
+ * Fallbacks:      `select.weather_overlay_effect` -> `sensor.weather_overlay_effect`
+ * Live sliders:   `number.weather_overlay_density` (0.3..2.0)
+ *                 `number.weather_overlay_speed`   (0.4..2.0)
+ *                 `number.weather_overlay_opacity` (0.2..1.0)
  *
  * Supported effects (22):
  *   off, windy, clear_night, sunny,
@@ -11,29 +14,22 @@
  *   thunderstorm, thunderstorm_windy, lightning, lightning_windy,
  *   fog, fog_windy, hail, hail_windy,
  *   cherry_blossom, cherry_blossom_windy
- *
- * Optional state attributes (set via integration Options Flow):
- *   allowed_users: string[]
- *   allowed_dashboards: string[]
- *   excluded_dashboards: string[]
- *   intensity: 'low' | 'normal' | 'high'
- *   disable_on_mobile: boolean
- *   respect_reduced_motion: boolean
  */
 (() => {
   if (window.__haWeatherOverlayLoaded) return;
   window.__haWeatherOverlayLoaded = true;
 
-  const PRIMARY_ENTITY = 'select.weather_overlay_effect';
-  const FALLBACK_ENTITY = 'sensor.weather_overlay_effect';
-  const POLL_INTERVAL_MS = 1500;
-  const FADE_MS = 800;
+  const ENTITY_CANDIDATES = [
+    'sensor.weather_overlay_active_effect',
+    'select.weather_overlay_effect',
+    'sensor.weather_overlay_effect',
+  ];
+  const DENSITY_ENTITY = 'number.weather_overlay_density';
+  const SPEED_ENTITY = 'number.weather_overlay_speed';
+  const OPACITY_ENTITY = 'number.weather_overlay_opacity';
 
-  const INTENSITY_SCALE = {
-    low: 0.6,
-    normal: 1.0,
-    high: 1.4,
-  };
+  const POLL_INTERVAL_MS = 1000;
+  const FADE_MS = 700;
 
   const BASE_EFFECTS = new Set([
     'snow',
@@ -61,10 +57,10 @@
   ]);
 
   const PETAL_COLORS_DARK = [
-    [255, 209, 220], // #ffd1dc
-    [255, 183, 197], // #ffb7c5
-    [255, 228, 236], // #ffe4ec
-    [249, 198, 212], // #f9c6d4
+    [255, 209, 220],
+    [255, 183, 197],
+    [255, 228, 236],
+    [249, 198, 212],
   ];
   const PETAL_COLORS_LIGHT = [
     [247, 168, 184],
@@ -76,7 +72,9 @@
   function parseEffect(raw) {
     if (typeof raw !== 'string') return { key: 'off', base: 'off', windy: false };
     const s = raw.trim();
-    if (!s || s === 'off') return { key: 'off', base: 'off', windy: false };
+    if (!s || s === 'off' || s === 'unknown' || s === 'unavailable') {
+      return { key: 'off', base: 'off', windy: false };
+    }
     if (s === 'windy') return { key: 'windy', base: 'windy', windy: true };
     if (s.endsWith('_windy')) {
       const base = s.slice(0, -6);
@@ -96,10 +94,7 @@
       return val.map((v) => String(v).trim()).filter(Boolean);
     }
     if (typeof val === 'string' && val.trim()) {
-      return val
-        .split(',')
-        .map((v) => v.trim())
-        .filter(Boolean);
+      return val.split(',').map((v) => v.trim()).filter(Boolean);
     }
     return [];
   }
@@ -114,8 +109,7 @@
     const pathname = (window.location.pathname || '/').toLowerCase();
     const trimmed = pathname.replace(/^\/+|\/+$/g, '');
     if (!trimmed) return { full: 'lovelace', first: 'lovelace' };
-    const first = trimmed.split('/')[0];
-    return { full: trimmed, first };
+    return { full: trimmed, first: trimmed.split('/')[0] };
   }
 
   function matchesDashboard(pattern, seg) {
@@ -124,6 +118,19 @@
       seg.full === pattern ||
       seg.full.startsWith(`${pattern}/`)
     );
+  }
+
+  function readNumeric(states, eid, attrFallback, defaultVal, minV, maxV) {
+    const st = states && states[eid];
+    if (st && st.state !== 'unknown' && st.state !== 'unavailable' && st.state !== '') {
+      const n = parseFloat(st.state);
+      if (Number.isFinite(n)) return clamp(n, minV, maxV);
+    }
+    if (attrFallback !== undefined && attrFallback !== null && attrFallback !== '') {
+      const n = parseFloat(attrFallback);
+      if (Number.isFinite(n)) return clamp(n, minV, maxV);
+    }
+    return defaultVal;
   }
 
   const reducedMotionQuery = window.matchMedia
@@ -143,7 +150,9 @@
   let currentEffect = 'off';
   let currentBase = 'off';
   let currentWindy = false;
-  let currentIntensity = 'normal';
+  let currentDensity = 1.0;
+  let currentSpeed = 1.0;
+  let currentOpacity = 1.0;
   let currentRespectReducedMotion = true;
   let currentFilteredOut = false;
   let currentFilterReason = null;
@@ -153,7 +162,6 @@
   let hideTimer = null;
   let elapsed = 0;
 
-  // Effect state containers
   let particles = [];
   let splashes = [];
   let fogBanks = [];
@@ -231,13 +239,12 @@
   }
 
   function motionScale() {
-    return isReducedMotionActive() ? 0.45 : 1;
+    return currentSpeed * (isReducedMotionActive() ? 0.45 : 1);
   }
 
   function countScale() {
     const areaFactor = clamp((width * height) / (1280 * 720), 0.55, 1.5);
-    const intensityFactor = INTENSITY_SCALE[currentIntensity] || 1.0;
-    return areaFactor * intensityFactor * (isReducedMotionActive() ? 0.45 : 1);
+    return areaFactor * currentDensity * (isReducedMotionActive() ? 0.45 : 1);
   }
 
   function evaluateFilters(hass, attrs) {
@@ -431,10 +438,9 @@
   }
 
   function makeWindRibbon(subtle) {
-    const fromTop = rand(0.08, 0.92) * height;
     return {
       x: rand(-width * 0.6, width),
-      y: fromTop,
+      y: rand(0.08, 0.92) * height,
       len: rand(160, 360),
       vx: rand(260, 520),
       amp: rand(8, 22),
@@ -481,21 +487,21 @@
     const cs = countScale();
 
     if (base === 'snow') {
-      const n = Math.max(14, Math.round((windy ? 88 : 75) * cs));
+      const n = Math.max(10, Math.round((windy ? 88 : 75) * cs));
       for (let i = 0; i < n; i++) particles.push(makeSnowflake(true, windy));
     } else if (base === 'cherry_blossom') {
-      const n = Math.max(12, Math.round((windy ? 68 : 48) * cs));
+      const n = Math.max(8, Math.round((windy ? 68 : 48) * cs));
       for (let i = 0; i < n; i++) particles.push(makeBlossomPetal(true, windy));
     } else if (base === 'sleet') {
-      const nSnow = Math.max(10, Math.round((windy ? 48 : 42) * cs));
-      const nRain = Math.max(10, Math.round((windy ? 42 : 36) * cs));
+      const nSnow = Math.max(8, Math.round((windy ? 48 : 42) * cs));
+      const nRain = Math.max(8, Math.round((windy ? 42 : 36) * cs));
       for (let i = 0; i < nSnow; i++) particles.push(makeSnowflake(true, windy));
       for (let i = 0; i < nRain; i++) particles.push(makeRaindrop(true, false, windy));
     } else if (base === 'rain') {
-      const n = Math.max(18, Math.round((windy ? 105 : 90) * cs));
+      const n = Math.max(14, Math.round((windy ? 105 : 90) * cs));
       for (let i = 0; i < n; i++) particles.push(makeRaindrop(true, false, windy));
     } else if (base === 'pouring' || base === 'thunderstorm') {
-      const n = Math.max(36, Math.round((windy ? 190 : 170) * cs));
+      const n = Math.max(24, Math.round((windy ? 190 : 170) * cs));
       for (let i = 0; i < n; i++) particles.push(makeRaindrop(true, true, windy));
       if (base === 'thunderstorm') {
         nextLightningAt = elapsed + rand(2.2, 4.2);
@@ -506,10 +512,10 @@
       const total = 4;
       for (let i = 0; i < total; i++) fogBanks.push(makeFogBank(i, total, windy));
     } else if (base === 'hail') {
-      const n = Math.max(16, Math.round((windy ? 80 : 70) * cs));
+      const n = Math.max(12, Math.round((windy ? 80 : 70) * cs));
       for (let i = 0; i < n; i++) particles.push(makeHailstone(true, windy));
     } else if (base === 'clear_night') {
-      const n = Math.max(16, Math.round(64 * cs));
+      const n = Math.max(12, Math.round(64 * cs));
       for (let i = 0; i < n; i++) stars.push(makeStar());
       nextShootingStarAt = elapsed + rand(4.0, 8.0);
     }
@@ -517,7 +523,7 @@
     if (windy) {
       const subtle = base !== 'windy';
       const nRib = Math.max(3, Math.round((subtle ? 8 : 12) * cs));
-      const nSp = Math.max(6, Math.round((subtle ? 18 : 28) * cs));
+      const nSp = Math.max(5, Math.round((subtle ? 18 : 28) * cs));
       for (let i = 0; i < nRib; i++) windRibbons.push(makeWindRibbon(subtle));
       for (let i = 0; i < nSp; i++) windSpecks.push(makeWindSpeck(true));
     }
@@ -550,12 +556,7 @@
     }
 
     branch(startX, -10, rand(-0.18, 0.18), maxY + 10, 0, 2.8);
-    lightningBolt = {
-      segments,
-      life: 0.42,
-      maxLife: 0.42,
-      originX: startX,
-    };
+    lightningBolt = { segments, life: 0.42, maxLife: 0.42, originX: startX };
     const maxFlash = isReducedMotionActive() ? 0.08 : 0.22;
     flashAlpha = rand(maxFlash * 0.65, maxFlash);
     nextLightningAt = elapsed + rand(7.0, 15.0);
@@ -619,10 +620,9 @@
 
     ctx.fillStyle = grad;
     ctx.beginPath();
-    // Classic notched cherry-blossom petal
     ctx.moveTo(0, s * 0.65);
     ctx.bezierCurveTo(-s * 0.72, s * 0.2, -s * 0.62, -s * 0.52, -s * 0.18, -s * 0.68);
-    ctx.lineTo(0, -s * 0.44); // delicate notch
+    ctx.lineTo(0, -s * 0.44);
     ctx.lineTo(s * 0.18, -s * 0.68);
     ctx.bezierCurveTo(s * 0.62, -s * 0.52, s * 0.72, s * 0.2, 0, s * 0.65);
     ctx.closePath();
@@ -721,9 +721,7 @@
   }
 
   function stepLightning(dt) {
-    if (elapsed >= nextLightningAt && !lightningBolt) {
-      spawnLightning();
-    }
+    if (elapsed >= nextLightningAt && !lightningBolt) spawnLightning();
 
     if (flashAlpha > 0.002) {
       ctx.save();
@@ -748,12 +746,8 @@
 
       ctx.save();
       const glow = ctx.createRadialGradient(
-        lightningBolt.originX,
-        0,
-        0,
-        lightningBolt.originX,
-        0,
-        Math.max(width * 0.32, 240)
+        lightningBolt.originX, 0, 0,
+        lightningBolt.originX, 0, Math.max(width * 0.32, 240)
       );
       glow.addColorStop(0, `rgba(210, 228, 255, ${a * (darkMode ? 0.3 : 0.22)})`);
       glow.addColorStop(1, 'rgba(210, 228, 255, 0)');
@@ -816,9 +810,7 @@
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       if (p.kind !== 'hail') continue;
-      if (p.bounced) {
-        p.vy += 1200 * dt;
-      }
+      if (p.bounced) p.vy += 1200 * dt;
       p.x += p.vx * dt * ms;
       p.y += p.vy * dt * ms;
 
@@ -1078,28 +1070,44 @@
     }
   }
 
-  function applyEffect(nextRaw, nextDark, nextIntensity, nextRespectMotion, filterReason) {
+  function applyEffect(
+    nextRaw,
+    nextDark,
+    nextDensity,
+    nextSpeed,
+    nextOpacity,
+    nextRespectMotion,
+    filterReason
+  ) {
     const parsed = filterReason ? { key: 'off', base: 'off', windy: false } : parseEffect(nextRaw);
-    const intensityChanged = nextIntensity !== currentIntensity;
+    const densityChanged = Math.abs(nextDensity - currentDensity) > 0.001;
+    const opacityChanged = Math.abs(nextOpacity - currentOpacity) > 0.001;
     const motionChanged = nextRespectMotion !== currentRespectReducedMotion;
 
     darkMode = nextDark;
-    currentIntensity = nextIntensity;
+    currentDensity = nextDensity;
+    currentSpeed = nextSpeed;
+    currentOpacity = nextOpacity;
     currentRespectReducedMotion = nextRespectMotion;
     currentFilteredOut = Boolean(filterReason);
     currentFilterReason = filterReason;
 
     if (parsed.key === currentEffect) {
-      if (parsed.key !== 'off' && (intensityChanged || motionChanged)) {
-        initEffect(currentBase, currentWindy);
-      }
-      if (parsed.key !== 'off' && !document.hidden && rafId === null) {
-        ensureCanvas();
-        if (canvas) {
-          canvas.style.display = 'block';
-          canvas.style.opacity = '1';
+      if (parsed.key !== 'off') {
+        if (densityChanged || motionChanged) {
+          initEffect(currentBase, currentWindy);
         }
-        startLoop();
+        if (canvas && (opacityChanged || canvas.style.opacity !== String(currentOpacity))) {
+          canvas.style.opacity = String(currentOpacity);
+        }
+        if (!document.hidden && rafId === null) {
+          ensureCanvas();
+          if (canvas) {
+            canvas.style.display = 'block';
+            canvas.style.opacity = String(currentOpacity);
+          }
+          startLoop();
+        }
       }
       return;
     }
@@ -1133,7 +1141,7 @@
     c.style.display = 'block';
     requestAnimationFrame(() => {
       if (currentEffect !== 'off' && canvas) {
-        canvas.style.opacity = '1';
+        canvas.style.opacity = String(currentOpacity);
       }
     });
     if (!document.hidden) {
@@ -1145,21 +1153,36 @@
     const haEl = document.querySelector('home-assistant');
     const hass = haEl && haEl.hass;
     const states = hass && hass.states;
-    const stateObj = states && (states[PRIMARY_ENTITY] || states[FALLBACK_ENTITY]);
+    let stateObj = null;
+    if (states) {
+      for (const eid of ENTITY_CANDIDATES) {
+        if (states[eid]) {
+          stateObj = states[eid];
+          break;
+        }
+      }
+    }
     const attrs = (stateObj && stateObj.attributes) || {};
     const nextEffect = stateObj ? stateObj.state : 'off';
     const nextDark = detectDarkMode(hass);
-    const nextIntensity =
-      typeof attrs.intensity === 'string' && INTENSITY_SCALE[attrs.intensity]
-        ? attrs.intensity
-        : 'normal';
+    const nextDensity = readNumeric(states, DENSITY_ENTITY, attrs.density, 1.0, 0.3, 2.0);
+    const nextSpeed = readNumeric(states, SPEED_ENTITY, attrs.speed, 1.0, 0.4, 2.0);
+    const nextOpacity = readNumeric(states, OPACITY_ENTITY, attrs.opacity, 1.0, 0.2, 1.0);
     const nextRespectMotion =
       typeof attrs.respect_reduced_motion === 'boolean'
         ? attrs.respect_reduced_motion
         : true;
     const filterReason = evaluateFilters(hass, attrs);
 
-    applyEffect(nextEffect, nextDark, nextIntensity, nextRespectMotion, filterReason);
+    applyEffect(
+      nextEffect,
+      nextDark,
+      nextDensity,
+      nextSpeed,
+      nextOpacity,
+      nextRespectMotion,
+      filterReason
+    );
   }
 
   window.addEventListener('resize', () => {
@@ -1187,13 +1210,15 @@
       effect: currentEffect,
       base: currentBase,
       windy: currentWindy,
-      intensity: currentIntensity,
+      density: currentDensity,
+      speed: currentSpeed,
+      opacity: currentOpacity,
       filteredOut: currentFilteredOut,
       filterReason: currentFilterReason,
       darkMode,
       running: rafId !== null,
       display: canvas ? canvas.style.display : 'none',
-      opacity: canvas ? canvas.style.opacity : '0',
+      canvasOpacity: canvas ? canvas.style.opacity : '0',
       particleCount: particles.length,
     }),
     refresh: pollHass,

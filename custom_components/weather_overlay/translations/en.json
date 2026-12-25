@@ -3,14 +3,9 @@
     "step": {
       "user": {
         "title": "Set up Weather Overlay",
-        "description": "Configure who sees the overlay and on which dashboards. Leave Allowed Users or Allowed Dashboards empty to apply everywhere.",
+        "description": "No weather entity was found automatically. You can pick one now or add it later in Configure.",
         "data": {
-          "allowed_users": "Allowed users (empty = all users)",
-          "allowed_dashboards": "Allowed dashboard paths (comma-separated, e.g. lovelace, dashboard-home)",
-          "excluded_dashboards": "Excluded dashboard paths (comma-separated, e.g. config, developer-tools)",
-          "intensity": "Effect intensity",
-          "disable_on_mobile": "Disable on mobile / touch screens",
-          "respect_reduced_motion": "Respect system Reduced Motion setting"
+          "weather_entity": "Primary weather entity (optional)"
         }
       }
     },
@@ -21,25 +16,57 @@
   "options": {
     "step": {
       "init": {
-        "title": "Weather Overlay Options",
-        "description": "Changes take effect automatically after reloading the entry.",
-        "data": {
-          "allowed_users": "Allowed users (empty = all users)",
-          "allowed_dashboards": "Allowed dashboard paths (comma-separated, e.g. lovelace, dashboard-home)",
-          "excluded_dashboards": "Excluded dashboard paths (comma-separated, e.g. config, developer-tools)",
-          "intensity": "Effect intensity",
-          "disable_on_mobile": "Disable on mobile / touch screens",
-          "respect_reduced_motion": "Respect system Reduced Motion setting"
+        "title": "Weather Overlay Settings",
+        "menu_options": {
+          "weather_wind": "Weather & Wind",
+          "dates_calendar": "Holiday Dates & Calendar",
+          "scope_quiet": "Display Scope & Quiet Hours",
+          "visuals": "Visual Defaults"
         }
-      }
-    }
-  },
-  "selector": {
-    "intensity": {
-      "options": {
-        "low": "Low",
-        "normal": "Normal",
-        "high": "High"
+      },
+      "weather_wind": {
+        "title": "Weather & Wind",
+        "description": "Leave Primary Weather empty to auto-detect the first weather.* entity.",
+        "data": {
+          "weather_entity": "Primary weather entity",
+          "fallback_weather_entity": "Fallback weather entity (optional)",
+          "wind_sensor": "Wind / gust sensor (optional)",
+          "wind_threshold": "Wind threshold",
+          "enable_sunny": "Enable subtle sunny glow",
+          "enable_clear_night": "Enable clear night stars & shooting stars"
+        }
+      },
+      "dates_calendar": {
+        "title": "Holiday Dates & Calendar",
+        "description": "Supports MM-DD and MM-DD~MM-DD ranges separated by commas. Calendar events match keywords (snow, cherry, rain) or [overlay:effect] tags.",
+        "data": {
+          "snow_dates": "Snow dates",
+          "cherry_blossom_dates": "Cherry blossom dates",
+          "calendar_entity": "Calendar entity (optional)"
+        }
+      },
+      "scope_quiet": {
+        "title": "Display Scope & Quiet Hours",
+        "description": "Quiet hours apply only in auto mode so manual previews always work at night.",
+        "data": {
+          "allowed_users": "Allowed users (empty = all)",
+          "allowed_dashboards": "Allowed dashboard paths (comma-separated)",
+          "excluded_dashboards": "Excluded dashboard paths (comma-separated)",
+          "disable_on_mobile": "Disable on mobile / touch screens",
+          "respect_reduced_motion": "Respect system Reduced Motion setting",
+          "quiet_hours_enabled": "Enable quiet hours (auto mode only)",
+          "quiet_start": "Quiet hours start",
+          "quiet_end": "Quiet hours end"
+        }
+      },
+      "visuals": {
+        "title": "Visual Defaults",
+        "description": "Default values for density, speed, and opacity number entities.",
+        "data": {
+          "default_density": "Default particle density",
+          "default_speed": "Default animation speed",
+          "default_opacity": "Default overlay opacity"
+        }
       }
     }
   }

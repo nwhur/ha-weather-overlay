@@ -3,14 +3,9 @@
     "step": {
       "user": {
         "title": "날씨 오버레이 설정",
-        "description": "효과를 표시할 사용자와 대시보드를 설정하세요. 허용 사용자나 허용 대시보드를 비워두면 모든 대상에 적용됩니다.",
+        "description": "자동 감지 가능한 날씨 엔티티가 없습니다. 지금 선택하거나 나중에 구성 메뉴에서 지정할 수 있습니다.",
         "data": {
-          "allowed_users": "허용 사용자 (비워두면 전체 사용자)",
-          "allowed_dashboards": "허용 대시보드 경로 (쉼표 구분, 예: lovelace, dashboard-v2)",
-          "excluded_dashboards": "제외 대시보드 경로 (쉼표 구분, 예: config, developer-tools)",
-          "intensity": "효과 강도",
-          "disable_on_mobile": "모바일 / 터치 화면에서 비활성화",
-          "respect_reduced_motion": "시스템 모션 줄이기 설정 존중"
+          "weather_entity": "기본 날씨 엔티티 (선택)"
         }
       }
     },
@@ -21,25 +16,57 @@
   "options": {
     "step": {
       "init": {
-        "title": "날씨 오버레이 옵션",
-        "description": "저장하면 통합구성요소가 자동으로 다시 로드되어 즉시 반영됩니다.",
-        "data": {
-          "allowed_users": "허용 사용자 (비워두면 전체 사용자)",
-          "allowed_dashboards": "허용 대시보드 경로 (쉼표 구분, 예: lovelace, dashboard-v2)",
-          "excluded_dashboards": "제외 대시보드 경로 (쉼표 구분, 예: config, developer-tools)",
-          "intensity": "효과 강도",
-          "disable_on_mobile": "모바일 / 터치 화면에서 비활성화",
-          "respect_reduced_motion": "시스템 모션 줄이기 설정 존중"
+        "title": "날씨 오버레이 설정",
+        "menu_options": {
+          "weather_wind": "날씨 & 강풍 연동",
+          "dates_calendar": "기념일 & 캘린더",
+          "scope_quiet": "표시 범위 & 야간 자동 OFF",
+          "visuals": "비주얼 기본값"
         }
-      }
-    }
-  },
-  "selector": {
-    "intensity": {
-      "options": {
-        "low": "약하게",
-        "normal": "보통",
-        "high": "강하게"
+      },
+      "weather_wind": {
+        "title": "날씨 & 강풍 연동",
+        "description": "기본 날씨 엔티티를 비워두면 첫 번째 weather.* 엔티티를 자동 감지합니다.",
+        "data": {
+          "weather_entity": "기본 날씨 엔티티",
+          "fallback_weather_entity": "폴백 날씨 엔티티 (선택)",
+          "wind_sensor": "강풍 / 돌풍 센서 (선택)",
+          "wind_threshold": "강풍 임계 풍속",
+          "enable_sunny": "맑은 날 은은한 햇살 효과 사용",
+          "enable_clear_night": "맑은 밤 별 & 별똥별 효과 사용"
+        }
+      },
+      "dates_calendar": {
+        "title": "기념일 & 캘린더",
+        "description": "MM-DD 및 MM-DD~MM-DD 범위를 쉼표로 구분해 입력하세요. 캘린더 일정 제목의 눈/벚꽃/비 키워드 또는 [overlay:효과명] 태그를 자동 인식합니다.",
+        "data": {
+          "snow_dates": "눈 내릴 날짜",
+          "cherry_blossom_dates": "벚꽃잎 날짜",
+          "calendar_entity": "캘린더 엔티티 (선택)"
+        }
+      },
+      "scope_quiet": {
+        "title": "표시 범위 & 야간 자동 OFF",
+        "description": "야간 자동 OFF는 자동(auto) 모드일 때만 적용되어 밤에도 수동 미리보기를 할 수 있습니다.",
+        "data": {
+          "allowed_users": "허용 사용자 (비우면 전체)",
+          "allowed_dashboards": "허용 대시보드 경로 (쉼표 구분)",
+          "excluded_dashboards": "제외 대시보드 경로 (쉼표 구분)",
+          "disable_on_mobile": "모바일 / 터치 화면에서 비활성화",
+          "respect_reduced_motion": "시스템 모션 줄이기 설정 존중",
+          "quiet_hours_enabled": "야간 자동 OFF 사용 (자동 모드 전용)",
+          "quiet_start": "야간 시작 시각",
+          "quiet_end": "야간 종료 시각"
+        }
+      },
+      "visuals": {
+        "title": "비주얼 기본값",
+        "description": "입자 밀도, 속도, 투명도 엔티티의 기본값입니다.",
+        "data": {
+          "default_density": "기본 입자 밀도",
+          "default_speed": "기본 애니메이션 속도",
+          "default_opacity": "기본 전체 투명도"
+        }
       }
     }
   }
