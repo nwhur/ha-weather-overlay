@@ -7,7 +7,7 @@
 외부 의존성 없는 초경량 HTML5 Canvas 기반 **Home Assistant 전체 화면 날씨·계절 오버레이**입니다.  
 **Zero-Config 자동 감지 설치**, **4단계 메뉴형 설정 UI**, **전용 대시보드 카드(`custom:weather-overlay-card`)**, **실시간 밀도·속도·투명도 슬라이더**, **캘린더·기념일·강풍 중복 연동**을 모두 내장했습니다.
 
-[English README](README.md) · [자동화 가이드 (GitHub Pages)](https://nwhur.github.io/ha-weather-overlay/)
+[English README](README.md) · [자동화 가이드 (GitHub Pages)](https://github.com/nwhur/ha-weather-overlay/blob/main/docs/index.md)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nwhur&repository=ha-weather-overlay&category=integration)
 

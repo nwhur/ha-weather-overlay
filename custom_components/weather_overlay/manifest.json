@@ -4,7 +4,7 @@
   "codeowners": ["@nwhur"],
   "config_flow": true,
   "dependencies": ["frontend", "http"],
-  "documentation": "https://nwhur.github.io/ha-weather-overlay/",
+  "documentation": "https://github.com/nwhur/ha-weather-overlay/blob/main/docs/index.md",
   "integration_type": "service",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/nwhur/ha-weather-overlay/issues",

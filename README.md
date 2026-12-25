@@ -6,7 +6,7 @@
 
 Full-screen, lightweight HTML5 Canvas weather & seasonal effects for Home Assistant — **Zero-Config setup**, built-in weather/wind/holiday/calendar automation, a native dashboard control card (`custom:weather-overlay-card`), and live sliders for density, speed, and opacity.
 
-[한국어 README](README.ko.md) · [Automation & Customization Guide (Docs)](https://nwhur.github.io/ha-weather-overlay/)
+[한국어 README](README.ko.md) · [Automation & Customization Guide (Docs)](https://github.com/nwhur/ha-weather-overlay/blob/main/docs/index.md)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nwhur&repository=ha-weather-overlay&category=integration)
 
@@ -77,7 +77,7 @@ show_sliders: true
 
 ## Documentation & Optional Blueprint
 
-- [GitHub Pages Automation Guide](https://nwhur.github.io/ha-weather-overlay/)
+- [GitHub Pages Automation Guide](https://github.com/nwhur/ha-weather-overlay/blob/main/docs/index.md)
 - Optional standalone blueprint: [`blueprints/automation/weather_overlay_auto.yaml`](blueprints/automation/weather_overlay_auto.yaml) (not required in v2 since automation is built into the integration!)
 
 ## License
